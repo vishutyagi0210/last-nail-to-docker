@@ -116,6 +116,33 @@ services:
           memory: 512M
           pids: 100
 
+  # nginx:
+  #   image: nginx:1.27-alpine
+  #   container_name: nginx
+  #   restart: unless-stopped
+  #   depends_on:
+  #     python-app:
+  #       condition: service_healthy
+  #   ports:
+  #     - "80:80"
+  #   networks:
+  #     - backend
+  #   volumes:
+  #     - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  #   security_opt:
+  #     - no-new-privileges:true
+  #   read_only: true
+  #   tmpfs:
+  #     - /var/cache/nginx:mode=0755,size=32m
+  #     - /var/run:mode=0755,size=16m
+  #     - /tmp:mode=1777,size=32m
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: '0.5'
+  #         memory: 128M
+  #         pids: 50
+
 networks:
   backend:
     driver: bridge
