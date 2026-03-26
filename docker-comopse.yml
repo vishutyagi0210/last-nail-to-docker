@@ -22,10 +22,6 @@ services:
       - backend
     security_opt:
       - no-new-privileges:true
-    read_only: true
-    tmpfs:
-      - /tmp:mode=1777,size=64m
-      - /run/postgresql:mode=0755,uid=999,gid=999
     deploy:
       resources:
         limits:
@@ -98,7 +94,7 @@ services:
     networks:
       - backend
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     depends_on:
       postgres:
         condition: service_healthy

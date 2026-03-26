@@ -31,4 +31,6 @@ COPY --from=builder --chown rajpal:appusers /app/packages /app/packages \
 
 EXPOSE 5000
 
+USER rajpal
+
 CMD ["python","main.py"]
