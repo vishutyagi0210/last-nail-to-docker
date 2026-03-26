@@ -1,46 +1,34 @@
-# syntax=docker/dockerfile:1.7
-
-# ── STAGE 1: BUILDER ─────────────────────────────────────────────────────────
 FROM python:3.12.9-bookworm AS builder
-
-WORKDIR /build
-
-COPY requirements.txt .
-
-RUN pip install \
-    --no-cache-dir \
-    --target /build/packages \
-    -r requirements.txt
-
-
-# ── STAGE 2: PRODUCTION ──────────────────────────────────────────────────────
-FROM python:3.12.9-slim-bookworm AS production
-
-ARG GIT_SHA=unknown
-ARG APP_VERSION=unknown
-
-LABEL org.opencontainers.image.revision="${GIT_SHA}" \
-      org.opencontainers.image.version="${APP_VERSION}"
 
 WORKDIR /app
 
-# Strip setuid/setgid bits — blocks privilege escalation via system binaries
+COPY requirements.txt .
+
+RUN pip install -r requirements.txt \
+    --target /app/packages
+
+-----------------------------------------------------------------------------------
+
+FROM python:3.12.9-bookworm AS production
+
+WORKDIR /app
+
+ARG GIT_SHA=unknown \
+    APP_VERSION=unknown
+
+LABEL oci.opencontainers.image.version="${APP_VERSION}" \
+      oci.opencontainers.image.revision="${GIT_SHA}"
+
+# removing the suid and guid form the files
 RUN find / -xdev -perm /6000 -exec chmod a-s {} + 2>/dev/null || true
 
 RUN groupadd -r appusers \
-    && useradd -r -g appusers -s /sbin/nologin rajpal \
-    && chown -R rajpal:appusers /app
+    useradd -r -s /sbin/nologin -g appusers rajpal \
+    chmod -R rajpal:appusers /app
 
-COPY --from=builder --chown=rajpal:appusers /build/packages /app/packages
-COPY --chown=rajpal:appusers main.py .
-
-ENV PYTHONPATH=/app/packages \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PYTHONFAULTHANDLER=1
+COPY --from=builder --chown rajpal:appusers /app/packages /app/packages \
+     --chown rajpal:appusers ./main.py .
 
 EXPOSE 5000
 
-USER rajpal
-
-CMD ["python", "main.py"]
+CMD ["python","main.py"]

@@ -1,10 +1,8 @@
-###############################################################################
-# Setup:
+# Crete this file and then do compose up.
 #   mkdir -p ./secrets
 #   openssl rand -base64 32 > ./secrets/db_password
 #   openssl rand -base64 32 > ./secrets/redis_password
 #   chmod 600 ./secrets/*
-###############################################################################
 
 services:
 
