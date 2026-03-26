@@ -1,0 +1,96 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# .dockerignore — Production
+#
+# Every line here = one less thing that leaks into your image.
+# Without this file, `COPY . .` copies EVERYTHING including secrets, .git,
+# local env files, and test artifacts — a serious security and size problem.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Version control
+.git
+.gitignore
+.gitattributes
+.github
+
+# Secrets — CRITICAL: never let these reach the build context
+secrets/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Environment files — contain credentials in plaintext
+.env
+.env.*
+*.env
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyc
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Docker files themselves (no reason to copy these into the image)
+Dockerfile
+Dockerfile.*
+docker-compose*.yml
+.dockerignore
+
+# Documentation
+README.md
+CHANGELOG.md
+CONTRIBUTING.md
+docs/
+*.md
+
+# Tests (never ship test code to production)
+tests/
+test/
+*_test.py
+test_*.py
+conftest.py
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+*~
+.DS_Store
+Thumbs.db
+
+# CI/CD configs
+.circleci/
+.travis.yml
+.gitlab-ci.yml
+.github/
+Jenkinsfile
+
+# Local dev tools
+Makefile
+docker-entrypoint-initdb.d/
+scripts/dev/

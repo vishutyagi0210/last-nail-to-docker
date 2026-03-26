@@ -1,0 +1,134 @@
+###############################################################################
+# Setup:
+#   mkdir -p ./secrets
+#   openssl rand -base64 32 > ./secrets/db_password
+#   openssl rand -base64 32 > ./secrets/redis_password
+#   chmod 600 ./secrets/*
+###############################################################################
+
+services:
+
+  postgres:
+    image: postgres:15.7-bookworm
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - postgre_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+      - /run/postgresql:mode=0755,uid=999,gid=999
+    pids_limit: 100
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d appdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+
+  redis:
+    image: redis:7.4.2-bookworm
+    container_name: redis
+    restart: unless-stopped
+    command: >
+      sh -c 'redis-server
+      --requirepass "$$(cat /run/secrets/redis_password)"
+      --appendonly yes'
+    secrets:
+      - redis_password
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=32m
+    pids_limit: 100
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$(cat /run/secrets/redis_password) ping | grep PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+
+  python-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+        APP_VERSION: ${APP_VERSION:-0.0.0}
+    image: python-app:${APP_VERSION:-dev}
+    container_name: python-app
+    restart: unless-stopped
+    init: true
+    environment:
+      DB_HOST: postgres
+      DB_NAME: appdb
+      DB_USER: postgres
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      REDIS_HOST: redis
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+    secrets:
+      - db_password
+      - redis_password
+    networks:
+      - backend
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    pids_limit: 100
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  postgre_data:
+  redis_data:
+
+secrets:
+  db_password:
+    file: ./secrets/db_password
+  redis_password:
+    file: ./secrets/redis_password
