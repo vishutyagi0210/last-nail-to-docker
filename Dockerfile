@@ -9,7 +9,6 @@ COPY requirements.txt .
 
 RUN pip install \
     --no-cache-dir \
-    --require-hashes \
     --target /build/packages \
     -r requirements.txt
 

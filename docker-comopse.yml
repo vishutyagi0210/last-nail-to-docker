@@ -28,12 +28,12 @@ services:
     tmpfs:
       - /tmp:mode=1777,size=64m
       - /run/postgresql:mode=0755,uid=999,gid=999
-    pids_limit: 100
     deploy:
       resources:
         limits:
           cpus: '1.0'
           memory: 512M
+          pids: 100
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d appdb"]
       interval: 10s
@@ -61,12 +61,12 @@ services:
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=32m
-    pids_limit: 100
     deploy:
       resources:
         limits:
           cpus: '0.5'
           memory: 256M
+          pids: 100
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a $$(cat /run/secrets/redis_password) ping | grep PONG"]
       interval: 10s
@@ -111,13 +111,12 @@ services:
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=64m
-    pids_limit: 100
     deploy:
       resources:
         limits:
           cpus: '1.0'
           memory: 512M
-
+          pids: 100
 
 networks:
   backend:
